@@ -60,20 +60,22 @@
                         <svg class="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
                         Miestne body v Košiciach podľa rokov a kategórií
                     </h2>
-                    <p class="text-sm text-slate-500">Posúvajte časovú os a filtrujte podľa kategórií (Pamiatky, Priemysel, Sídliská, Šport a kultúra).</p>
+                    <p class="text-sm text-slate-500">Posúvajte časovú os, prehrajte históriu animáciou a filtrujte podľa kategórií.</p>
                 </div>
-                <!-- Timeline Slider Control -->
+                <!-- Timeline Slider Control with Play/Pause -->
                 <div class="w-full md:w-80 bg-slate-50 p-4 rounded-xl border border-slate-200">
-                    <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
-                        <span>1300</span>
-                        <span id="slider-val-label" class="text-indigo-600 font-bold text-sm">2024</span>
-                        <span>2024</span>
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-semibold text-slate-600">Časová os (<span id="slider-val-label" class="text-indigo-600 font-bold">2024</span>)</span>
+                        <button id="play-pause-btn" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition flex items-center gap-1 shadow-sm">
+                            <svg id="play-icon" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"/></svg>
+                            <span id="play-btn-text">Prehrať históriu</span>
+                        </button>
                     </div>
                     <input id="timeline-slider" type="range" min="1300" max="2024" step="1" value="2024" class="w-full accent-indigo-600 cursor-pointer">
                     <div class="flex justify-between text-[10px] text-slate-400 mt-1">
-                        <span>Stredovek</span>
-                        <span>Industrializácia</span>
-                        <span>Súčasnosť</span>
+                        <span>1300 (Stredovek)</span>
+                        <span>1800</span>
+                        <span>2024 (Súčasnosť)</span>
                     </div>
                 </div>
             </div>
@@ -81,16 +83,25 @@
             <!-- Map and Sidebar Grid -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <!-- Map Container -->
-                <div class="lg:col-span-2 h-[500px] bg-slate-100 rounded-xl overflow-hidden shadow-inner border border-slate-200">
+                <div class="lg:col-span-2 h-[520px] bg-slate-100 rounded-xl overflow-hidden shadow-inner border border-slate-200">
                     <div id="map"></div>
                 </div>
-                <!-- Active Places List Card with Category Filters -->
-                <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 flex flex-col h-[500px]">
-                    <div class="flex items-center justify-between mb-3">
+                <!-- Active Places List Card with Category Filters & Historical Context -->
+                <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 flex flex-col h-[520px]">
+                    <div class="flex items-center justify-between mb-2">
                         <h3 class="font-bold text-slate-800 text-sm uppercase tracking-wider">
                             <span>Miesta</span>
                             <span id="places-count" class="bg-indigo-100 text-indigo-800 text-xs px-2 py-0.5 rounded-full font-semibold ml-1">0</span>
                         </h3>
+                    </div>
+
+                    <!-- Historical Context & Population Card -->
+                    <div class="bg-indigo-50 p-2.5 rounded-lg border border-indigo-100 mb-3 shadow-xs">
+                        <div class="flex justify-between items-center text-xs font-bold text-indigo-900 mb-1">
+                            <span>Obyvatelia (odhad):</span>
+                            <span id="sidebar-population-display" class="text-indigo-700 font-extrabold text-sm">-</span>
+                        </div>
+                        <p id="sidebar-historical-note" class="text-[11px] text-indigo-950 leading-snug">Načítavam historický kontext...</p>
                     </div>
 
                     <!-- Category Filters -->
@@ -193,9 +204,50 @@
                 }
             }
 
+            function getEstimatedPopulation(year) {
+                if (!obyvatelstvoData || obyvatelstvoData.length === 0) return 'N/A';
+                if (year <= 1850) return '~12 000 - 15 000 (odhad)';
+                if (year >= obyvatelstvoData[obyvatelstvoData.length - 1].rok) {
+                    return obyvatelstvoData[obyvatelstvoData.length - 1].obyvatelov.toLocaleString('sk-SK');
+                }
+
+                let lower = obyvatelstvoData[0];
+                let upper = obyvatelstvoData[obyvatelstvoData.length - 1];
+
+                for (let i = 0; i < obyvatelstvoData.length - 1; i++) {
+                    if (year >= obyvatelstvoData[i].rok && year <= obyvatelstvoData[i+1].rok) {
+                        lower = obyvatelstvoData[i];
+                        upper = obyvatelstvoData[i+1];
+                        break;
+                    }
+                }
+
+                const progress = (year - lower.rok) / (upper.rok - lower.rok);
+                const interpolated = Math.round(lower.obyvatelov + progress * (upper.obyvatelov - lower.obyvatelov));
+                return interpolated.toLocaleString('sk-SK');
+            }
+
+            function getHistoricalNote(year) {
+                if (year < 1500) {
+                    return "Stredovek (Gotika): Rozvoj slobodného kráľovského mesta, udelenie prvej erbovej listiny v Európe (1369), výstavba Dómu sv. Alžbety a mestského opevnenia.";
+                } else if (year < 1800) {
+                    return "Renesancia a Barok: Obdobie protihaburských povstaní, pôsobenie Košickej univerzity (od 1657), remeselnícke cechy a rozvoj meštianskej kultúry.";
+                } else if (year < 1918) {
+                    return "Rakúsko-Uhorsko: Veľká industrializácia, príchod železnice (1860), vznik múzea a výstavba reprezentatívnych stavieb ako Štátne divadlo.";
+                } else if (year < 1945) {
+                    return "Medzivojnové obdobie: Košice ako dôležité administratívne, kultúrne a hospodárske centrum východného Slovenska v rámci ČSR.";
+                } else if (year < 1990) {
+                    return "Socialistická éra: Masívny rozvoj priemyslu (VSŽ od 1965) a výstavba veľkých sídlisk (Terasa, KVP, Dargov, Ťahanovce). Počet obyvateľov prekročil 200-tisíc.";
+                } else {
+                    return "Moderná doba: Transformácia na mesto inovácií a IT, získanie titulu Európske hlavné mesto kultúry 2013 a rozvoj moderných športových stánkov.";
+                }
+            }
+
             function updateMapAndList(selectedYear) {
                 document.getElementById('current-year-display').textContent = selectedYear;
                 document.getElementById('slider-val-label').textContent = selectedYear;
+                document.getElementById('sidebar-population-display').textContent = getEstimatedPopulation(selectedYear);
+                document.getElementById('sidebar-historical-note').textContent = getHistoricalNote(selectedYear);
                 
                 markersLayer.clearLayers();
                 const listContainer = document.getElementById('places-list');
@@ -207,7 +259,6 @@
                     return;
                 }
 
-                // Filter by year and category
                 let filteredMesta = mestaData.filter(m => m.rok_vzniku <= selectedYear);
                 if (activeCategoryFilter !== 'all') {
                     filteredMesta = filteredMesta.filter(m => m.kategoria === activeCategoryFilter);
@@ -221,7 +272,6 @@
                 }
 
                 filteredMesta.forEach(m => {
-                    // Add Colored Circle Marker to Leaflet
                     const marker = L.circleMarker([m.lat, m.lon], {
                         radius: 8,
                         fillColor: getCategoryColor(m.kategoria),
@@ -239,7 +289,6 @@
                     `);
                     markersLayer.addLayer(marker);
 
-                    // Add Card to Sidebar
                     const card = document.createElement('div');
                     card.className = 'bg-white p-3 rounded-lg border border-slate-200 shadow-sm hover:shadow hover:border-indigo-300 transition cursor-pointer';
                     card.innerHTML = `
@@ -261,8 +310,50 @@
             // Timeline slider event
             const timelineSlider = document.getElementById('timeline-slider');
             timelineSlider.addEventListener('input', (e) => {
+                if (isPlaying) togglePlay(); // Pause if user drags slider manually
                 updateMapAndList(parseInt(e.target.value));
             });
+
+            // Play / Pause History Animation
+            let isPlaying = false;
+            let playInterval = null;
+            const playPauseBtn = document.getElementById('play-pause-btn');
+            const playBtnText = document.getElementById('play-btn-text');
+            const playIcon = document.getElementById('play-icon');
+
+            function togglePlay() {
+                isPlaying = !isPlaying;
+                if (isPlaying) {
+                    playBtnText.textContent = 'Pozastaviť';
+                    playIcon.innerHTML = '<path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/>';
+                    playPauseBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-lg bg-amber-600 text-white hover:bg-amber-700 transition flex items-center gap-1 shadow-sm';
+                    
+                    if (parseInt(timelineSlider.value) >= 2024) {
+                        timelineSlider.value = 1300;
+                    }
+
+                    playInterval = setInterval(() => {
+                        let currentYear = parseInt(timelineSlider.value);
+                        if (currentYear >= 2024) {
+                            togglePlay();
+                            return;
+                        }
+                        currentYear += 1;
+                        timelineSlider.value = currentYear;
+                        updateMapAndList(currentYear);
+                    }, 100);
+                } else {
+                    playBtnText.textContent = 'Prehrať históriu';
+                    playIcon.innerHTML = '<path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"/>';
+                    playPauseBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition flex items-center gap-1 shadow-sm';
+                    if (playInterval) {
+                        clearInterval(playInterval);
+                        playInterval = null;
+                    }
+                }
+            }
+
+            playPauseBtn.addEventListener('click', togglePlay);
 
             // Category filter buttons event
             const filterButtons = document.querySelectorAll('.cat-filter-btn');
@@ -274,7 +365,6 @@
                     const cat = btn.getAttribute('data-cat');
                     activeCategoryFilter = cat;
 
-                    // Highlight active button
                     if (cat === 'all') {
                         btn.className = 'cat-filter-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-indigo-600 text-white transition shadow-sm';
                     } else if (cat === 'Pamiatky') {
@@ -317,6 +407,7 @@
                         .then(data => {
                             obyvatelstvoData = data;
                             renderChart();
+                            updateMapAndList(initialYear); // refresh population display
                         })
                         .catch(err => console.error('Failed to load obyvatelstvo:', err));
                 } else {
