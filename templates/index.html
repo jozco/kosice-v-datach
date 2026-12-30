@@ -124,8 +124,24 @@
 
     <!-- Application Data Injection -->
     <script>
-        const mestaData = {{ mesta | tojson }};
-        const obyvatelstvoData = {{ obyvatelstvo | tojson }};
+        let mestaData = [];
+        let obyvatelstvoData = [];
+        
+        {% if mesta is defined %}
+        try {
+            mestaData = {{ mesta | tojson }};
+        } catch (e) {
+            mestaData = [];
+        }
+        {% endif %}
+
+        {% if obyvatelstvo is defined %}
+        try {
+            obyvatelstvoData = {{ obyvatelstvo | tojson }};
+        } catch (e) {
+            obyvatelstvoData = [];
+        }
+        {% endif %}
     </script>
 
     <!-- App Logic Script -->
@@ -158,6 +174,12 @@
                 const listContainer = document.getElementById('places-list');
                 listContainer.innerHTML = '';
 
+                if (!mestaData || mestaData.length === 0) {
+                    document.getElementById('places-count').textContent = '0';
+                    listContainer.innerHTML = '<div class="text-center text-slate-400 py-8 text-sm">Načítavam dáta miest...</div>';
+                    return;
+                }
+
                 const filteredMesta = mestaData.filter(m => m.rok_vzniku <= selectedYear);
                 document.getElementById('places-count').textContent = filteredMesta.length;
 
@@ -180,7 +202,7 @@
 
                     // Add Card to Sidebar
                     const card = document.createElement('div');
-                    card.className = 'bg-white p-3 rounded-lg border border-slate-200 shadow-sm hover:shadow transition cursor-pointer';
+                    card.className = 'bg-white p-3 rounded-lg border border-slate-200 shadow-sm hover:shadow hover:border-indigo-300 transition cursor-pointer';
                     card.innerHTML = `
                         <div class="flex justify-between items-start">
                             <h4 class="font-bold text-slate-900 text-sm">${m.nazov}</h4>
@@ -202,8 +224,39 @@
                 updateMapAndList(parseInt(e.target.value));
             });
 
-            // Initial load
-            updateMapAndList(2024);
+            // Initial load function with API fallback if needed
+            function initApp() {
+                const initialYear = timelineSlider ? parseInt(timelineSlider.value) : 2024;
+                if (!mestaData || mestaData.length === 0) {
+                    fetch('/api/mesta')
+                        .then(res => res.json())
+                        .then(data => {
+                            mestaData = data;
+                            updateMapAndList(initialYear);
+                        })
+                        .catch(err => {
+                            console.error('Failed to load mesta:', err);
+                            document.getElementById('places-count').textContent = '0';
+                            document.getElementById('places-list').innerHTML = '<div class="text-center text-red-500 py-8 text-sm">Chyba pri načítavaní miest.</div>';
+                        });
+                } else {
+                    updateMapAndList(initialYear);
+                }
+
+                if (!obyvatelstvoData || obyvatelstvoData.length === 0) {
+                    fetch('/api/obyvatelstvo')
+                        .then(res => res.json())
+                        .then(data => {
+                            obyvatelstvoData = data;
+                            renderChart();
+                        })
+                        .catch(err => console.error('Failed to load obyvatelstvo:', err));
+                } else {
+                    renderChart();
+                }
+            }
+
+            initApp();
 
 
             // --- 2. D3.JS POPULATION LINE CHART SETUP ---
