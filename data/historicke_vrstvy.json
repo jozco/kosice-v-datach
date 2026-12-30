@@ -1,0 +1,59 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "hradby",
+        "nazov": "Stredoveké mestské hradby Košíc",
+        "rok_od": 1290,
+        "rok_do": 1830,
+        "popis": "Opevnený systém stredovekých hradieb okolo historického centra (dnešná Hlavná, Moyzesova, Štefánikova). Postupne asanované po roku 1830.",
+        "styl": {
+          "color": "#991b1b",
+          "weight": 4,
+          "dashArray": "6, 6",
+          "opacity": 0.85
+        }
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [21.2580, 48.7235],
+          [21.2655, 48.7225],
+          [21.2675, 48.7185],
+          [21.2660, 48.7145],
+          [21.2605, 48.7135],
+          [21.2555, 48.7160],
+          [21.2550, 48.7200],
+          [21.2580, 48.7235]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "mlynsky_nahon",
+        "nazov": "Mlynský náhon (zaniknuté rameno Hornádu)",
+        "rok_od": 1300,
+        "rok_do": 1968,
+        "popis": "Historické rameno rieky Hornád pretekajúce východným okrajom centra, ktoré poháňalo mestské mlyny. Asanované a zasypané v roku 1968.",
+        "styl": {
+          "color": "#0284c7",
+          "weight": 5,
+          "opacity": 0.85
+        }
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [21.2675, 48.7290],
+          [21.2680, 48.7250],
+          [21.2690, 48.7200],
+          [21.2700, 48.7150],
+          [21.2710, 48.7100]
+        ]
+      }
+    }
+  ]
+}

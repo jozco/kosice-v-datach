@@ -76,9 +76,9 @@
                 <div>
                     <h2 class="text-xl font-bold text-white flex items-center gap-2">
                         <svg class="w-6 h-6 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                        Miestne body a vývoj metropoly východu
+                        Miestne body, historické vrstvy a vývoj metropoly
                     </h2>
-                    <p class="text-xs sm:text-sm text-slate-400">Posúvajte časovú os, prehrajte históriu, klikajte na míľniky a filtrujte kategórie.</p>
+                    <p class="text-xs sm:text-sm text-slate-400">Posúvajte časovú os, prehrajte históriu, sledujte hradby a Mlynský náhon, filtrujte kategórie.</p>
                 </div>
                 <!-- Timeline Slider Control with Play/Pause & Milestones -->
                 <div class="w-full xl:w-96 bg-slate-900/90 p-4 rounded-xl border border-slate-700/80 shadow-lg">
@@ -105,11 +105,11 @@
             <!-- Map and Glassmorphism Sidebar Grid -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <!-- Map Container -->
-                <div class="lg:col-span-2 h-[600px] rounded-xl overflow-hidden shadow-inner border border-slate-700/60 relative">
+                <div class="lg:col-span-2 h-[620px] rounded-xl overflow-hidden shadow-inner border border-slate-700/60 relative">
                     <div id="map"></div>
                 </div>
                 <!-- Glassmorphic Sidebar -->
-                <div class="glass-panel rounded-xl p-4 flex flex-col h-[600px] border border-slate-700/60 shadow-xl">
+                <div class="glass-panel rounded-xl p-4 flex flex-col h-[620px] border border-slate-700/60 shadow-xl">
                     <div class="flex items-center justify-between mb-2">
                         <h3 class="font-bold text-slate-100 text-sm uppercase tracking-wider flex items-center gap-2">
                             <span>Miesta</span>
@@ -126,13 +126,34 @@
                         <p id="sidebar-historical-note" class="text-[11px] text-slate-300 leading-snug">Načítavam historický kontext...</p>
                     </div>
 
+                    <!-- Historical Layers Toggles -->
+                    <div class="mb-3 pb-2 border-b border-slate-700/60">
+                        <div class="text-[11px] font-bold text-slate-400 uppercase mb-1">Historické vrstvy</div>
+                        <div class="flex flex-col gap-1.5 text-xs">
+                            <label class="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-white">
+                                <input type="checkbox" id="layer-hradby-toggle" checked class="accent-red-600 rounded">
+                                <span class="flex items-center gap-1.5">
+                                    <span class="inline-block w-3 h-1 bg-red-700 border border-dashed border-red-400"></span>
+                                    Stredoveké mestské hradby
+                                </span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-white">
+                                <input type="checkbox" id="layer-nahon-toggle" checked class="accent-sky-500 rounded">
+                                <span class="flex items-center gap-1.5">
+                                    <span class="inline-block w-3 h-1 bg-sky-500"></span>
+                                    Mlynský náhon (Hornád)
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+
                     <!-- AI Guide Section -->
                     <div class="bg-indigo-950/80 text-white rounded-xl p-3 shadow-md mb-3 flex flex-col border border-indigo-800/60">
                         <div class="flex items-center gap-1.5 mb-2">
                             <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                             <h4 class="font-bold text-xs uppercase tracking-wider text-indigo-200">AI Sprievodca Košicami</h4>
                         </div>
-                        <div id="ai-chat-history" class="bg-slate-950/90 p-2 rounded-lg text-xs text-slate-200 h-24 overflow-y-auto mb-2 space-y-2 border border-slate-800">
+                        <div id="ai-chat-history" class="bg-slate-950/90 p-2 rounded-lg text-xs text-slate-200 h-20 overflow-y-auto mb-2 space-y-2 border border-slate-800">
                             <div class="text-indigo-300 italic">Spýtajte sa ma čokoľvek o Košiciach...</div>
                         </div>
                         <div class="flex gap-1.5">
@@ -153,7 +174,7 @@
                         </div>
                     </div>
 
-                    <div id="places-list" class="overflow-y-auto space-y-2.5 pr-1 flex-grow">
+                    <div id="places-list" class="overflow-y-auto space-y-2 pr-1 flex-grow">
                         <!-- Populated by JS -->
                     </div>
                 </div>
@@ -189,6 +210,7 @@
     <script>
         let mestaData = [];
         let obyvatelstvoData = [];
+        let vrstvyData = null;
         
         {% if mesta is defined %}
         try {
@@ -213,7 +235,6 @@
             // --- 1. LEAFLET MAP & TILE LAYERS SETUP ---
             const map = L.map('map').setView([48.7164, 21.2611], 13);
 
-            // Tile layers definitions
             const darkTileLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
                 maxZoom: 16,
                 attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ'
@@ -226,13 +247,11 @@
 
             const satelliteTileLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
                 maxZoom: 19,
-                attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, swisstopo, and the GIS User Community'
+                attribution: 'Tiles &copy; Esri'
             });
 
-            // Default layer: Dark mode
             darkTileLayer.addTo(map);
 
-            // Map Layer Switcher buttons
             const layerButtons = document.querySelectorAll('.map-layer-btn');
             layerButtons.forEach(btn => {
                 btn.addEventListener('click', (e) => {
@@ -257,15 +276,16 @@
             });
 
             let markersLayer = L.layerGroup().addTo(map);
+            let vrstvyLayerGroup = L.layerGroup().addTo(map);
             let activeCategoryFilter = 'all';
 
             function getCategoryColor(kategoria) {
                 switch(kategoria) {
-                    case 'Pamiatky': return '#fbbf24'; // amber-400
-                    case 'Priemysel': return '#fb923c'; // orange-400
-                    case 'Sídliská': return '#60a5fa'; // blue-400
-                    case 'Šport a kultúra': return '#34d399'; // emerald-400
-                    default: return '#94a3b8'; // slate-400
+                    case 'Pamiatky': return '#fbbf24';
+                    case 'Priemysel': return '#fb923c';
+                    case 'Sídliská': return '#60a5fa';
+                    case 'Šport a kultúra': return '#34d399';
+                    default: return '#94a3b8';
                 }
             }
 
@@ -304,7 +324,7 @@
 
             function getHistoricalNote(year) {
                 if (year < 1500) {
-                    return "Stredovek (Gotika): Rozvoj slobodného kráľovského mesta, udelenie prvej erbovej listiny v Európe (1369), výstavba Dómu sv. Alžbety.";
+                    return "Stredovek (Gotika): Rozvoj slobodného kráľovského mesta, udelenie prvej erbovej listiny v Európe (1369), výstavba Dómu sv. Alžbety a mestských hradieb.";
                 } else if (year < 1800) {
                     return "Renesancia a Barok: Obdobie protihaburských povstaní, pôsobenie Košickej univerzity (od 1657), rozvoj remesiel a meštianskych domov.";
                 } else if (year < 1918) {
@@ -318,14 +338,46 @@
                 }
             }
 
+            function updateHistoricalLayers(selectedYear) {
+                vrstvyLayerGroup.clearLayers();
+                if (!vrstvyData || !vrstvyData.features) return;
+
+                const hradbyChecked = document.getElementById('layer-hradby-toggle').checked;
+                const nahonChecked = document.getElementById('layer-nahon-toggle').checked;
+
+                vrstvyData.features.forEach(feature => {
+                    const props = feature.properties;
+                    if (selectedYear >= props.rok_od && selectedYear <= props.rok_do) {
+                        if (props.id === 'hradby' && !hradbyChecked) return;
+                        if (props.id === 'mlynsky_nahon' && !nahonChecked) return;
+
+                        const geoJsonLayer = L.geoJSON(feature, {
+                            style: props.styl || { color: '#ff7800', weight: 4 },
+                            onEachFeature: (f, layer) => {
+                                layer.bindPopup(`
+                                    <div class="p-1 text-slate-900">
+                                        <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-red-100 text-red-800">Historická vrstva</span>
+                                        <h4 class="font-bold text-base mt-1">${props.nazov}</h4>
+                                        <p class="text-xs text-slate-600 mt-1"><strong>Obdobie existencie:</strong> ${props.rok_od} – ${props.rok_do}</p>
+                                        <p class="text-xs text-slate-700 mt-1">${props.popis}</p>
+                                    </div>
+                                `);
+                            }
+                        });
+                        vrstvyLayerGroup.addLayer(geoJsonLayer);
+                    }
+                });
+            }
+
             function updateMapAndList(selectedYear) {
-                // Real-time smooth updates
                 document.getElementById('current-year-display').textContent = selectedYear;
                 document.getElementById('slider-val-label').textContent = selectedYear;
                 document.getElementById('sidebar-population-display').textContent = getEstimatedPopulation(selectedYear);
                 document.getElementById('sidebar-historical-note').textContent = getHistoricalNote(selectedYear);
                 
                 markersLayer.clearLayers();
+                updateHistoricalLayers(selectedYear);
+
                 const listContainer = document.getElementById('places-list');
                 listContainer.innerHTML = '';
 
@@ -383,11 +435,19 @@
                 });
             }
 
-            // Timeline slider event (smooth real-time update)
+            // Timeline slider event
             const timelineSlider = document.getElementById('timeline-slider');
             timelineSlider.addEventListener('input', (e) => {
                 if (isPlaying) togglePlay();
                 updateMapAndList(parseInt(e.target.value));
+            });
+
+            // Historical layers toggles events
+            document.getElementById('layer-hradby-toggle').addEventListener('change', () => {
+                updateHistoricalLayers(parseInt(timelineSlider.value));
+            });
+            document.getElementById('layer-nahon-toggle').addEventListener('change', () => {
+                updateHistoricalLayers(parseInt(timelineSlider.value));
             });
 
             // Milestone buttons event
@@ -529,24 +589,30 @@
                 });
             });
 
-            // Initial load function with API fallback if needed
+            // Fetch historical GeoJSON layers and init app
             function initApp() {
                 const initialYear = timelineSlider ? parseInt(timelineSlider.value) : 2026;
-                if (!mestaData || mestaData.length === 0) {
-                    fetch('/api/mesta')
-                        .then(res => res.json())
-                        .then(data => {
-                            mestaData = data;
+
+                fetch('/api/vrstvy')
+                    .then(res => res.json())
+                    .then(data => {
+                        vrstvyData = data;
+                        if (!mestaData || mestaData.length === 0) {
+                            fetch('/api/mesta')
+                                .then(res => res.json())
+                                .then(mdata => {
+                                    mestaData = mdata;
+                                    updateMapAndList(initialYear);
+                                })
+                                .catch(err => console.error('Failed to load mesta:', err));
+                        } else {
                             updateMapAndList(initialYear);
-                        })
-                        .catch(err => {
-                            console.error('Failed to load mesta:', err);
-                            document.getElementById('places-count').textContent = '0';
-                            document.getElementById('places-list').innerHTML = '<div class="text-center text-red-500 py-8 text-sm">Chyba pri načítavaní miest.</div>';
-                        });
-                } else {
-                    updateMapAndList(initialYear);
-                }
+                        }
+                    })
+                    .catch(err => {
+                        console.error('Failed to load vrstvy:', err);
+                        updateMapAndList(initialYear);
+                    });
 
                 if (!obyvatelstvoData || obyvatelstvoData.length === 0) {
                     fetch('/api/obyvatelstvo')
@@ -584,17 +650,14 @@
                     .append('g')
                     .attr('transform', `translate(${margin.left},${margin.top})`);
 
-                // X scale
                 const x = d3.scaleLinear()
                     .domain(d3.extent(obyvatelstvoData, d => d.rok))
                     .range([0, innerWidth]);
 
-                // Y scale
                 const y = d3.scaleLinear()
                     .domain([0, d3.max(obyvatelstvoData, d => d.obyvatelov) * 1.15])
                     .range([innerHeight, 0]);
 
-                // X Axis
                 svg.append('g')
                     .attr('transform', `translate(0,${innerHeight})`)
                     .call(d3.axisBottom(x).tickFormat(d3.format('d')).ticks(6))
@@ -602,26 +665,22 @@
                     .style('font-size', '12px')
                     .style('fill', '#94a3b8');
 
-                // Y Axis
                 svg.append('g')
                     .call(d3.axisLeft(y).ticks(6).tickFormat(d => d3.format(',')(d).replace(/,/g, ' ')))
                     .selectAll('text')
                     .style('font-size', '12px')
                     .style('fill', '#94a3b8');
 
-                // Grid lines (horizontal)
                 svg.append('g')
                     .attr('class', 'grid')
                     .attr('opacity', 0.15)
                     .call(d3.axisLeft(y).tickSize(-innerWidth).tickFormat(''));
 
-                // Line generator
                 const line = d3.line()
                     .x(d => x(d.rok))
                     .y(d => y(d.obyvatelov))
                     .curve(d3.curveMonotoneX);
 
-                // Area gradient under line
                 const area = d3.area()
                     .x(d => x(d.rok))
                     .y0(innerHeight)
@@ -633,15 +692,13 @@
                     .attr('fill', 'rgba(99, 102, 241, 0.15)')
                     .attr('d', area);
 
-                // Path line
-                const path = svg.append('path')
+                svg.append('path')
                     .datum(obyvatelstvoData)
                     .attr('fill', 'none')
                     .attr('stroke', '#6366f1')
                     .attr('stroke-width', 3)
                     .attr('d', line);
 
-                // Add circles for data points
                 const tooltip = d3.select('#d3-tooltip');
 
                 svg.selectAll('.dot')
@@ -687,7 +744,6 @@
 
             renderChart();
 
-            // Re-render chart on window resize for responsiveness
             window.addEventListener('resize', () => {
                 renderChart();
             });
