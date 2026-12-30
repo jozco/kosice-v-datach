@@ -1,6 +1,21 @@
-from flask import Flask, render_template, jsonify
+import os
+from flask import Flask, render_template, jsonify, request
+
+try:
+    from google import genai
+    from google.genai import types
+except ImportError:
+    genai = None
 
 app = Flask(__name__)
+
+# Initialize GenAI client safely if GEMINI_API_KEY is present
+client = None
+if genai and os.environ.get("GEMINI_API_KEY"):
+    try:
+        client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
+    except Exception as e:
+        print(f"Failed to initialize GenAI client: {e}")
 
 # Dataset 20 významných miest v Košiciach (Pamiatky, Priemysel, Sídliská, Šport a kultúra)
 MIESTA_KOSICE = [
@@ -213,6 +228,62 @@ def api_mesta():
 @app.route('/api/obyvatelstvo')
 def api_obyvatelstvo():
     return jsonify(VYVOJ_OBYVATELSTVA)
+
+@app.route('/api/chat', methods=['POST'])
+def api_chat():
+    if not client:
+        return jsonify({
+            "response": "AI sprievodca momentálne nie je k dispozícii, pretože na serveri nie je nastavená premenná prostredia GEMINI_API_KEY.",
+            "focus_nazov": None
+        })
+    
+    data = request.get_json() or {}
+    user_question = data.get("question", "").strip()
+    current_year = data.get("rok", 2024)
+    
+    if not user_question:
+        return jsonify({"response": "Prosím, položte otázku o Košiciach.", "focus_nazov": None})
+    
+    # Build context from MIESTA_KOSICE
+    miesta_summary = "\n".join([f"- {m['nazov']} (Vznik: {m['rok_vzniku']}, Kategória: {m['kategoria']}): {m['zaujimavy_fakt']}" for m in MIESTA_KOSICE])
+    
+    prompt = f"""
+    Používateľ sa pýta na Košice. Aktuálny rok na časovej osi používateľa je {current_year}.
+    Tu je zoznam kľúčových miest a pamiatok v Košiciach dostupných v databáze:
+    {miesta_summary}
+    
+    Otázka používateľa: {user_question}
+    
+    Odpovedz stručne, pútavo a vecne v slovenskom jazyku ako odborný historický a turistický sprievodca Košicami. Ak v odpovedi odporúčaš alebo spomínaš konkrétne miesto z vyššie uvedeného zoznamu, uveď jeho presný názov.
+    """
+    
+    try:
+        response = client.models.generate_content(
+            model='gemini-2.5-flash',
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                system_instruction="Si AI sprievodca mestom Košice. Poskytuješ zaujímavé, presné a pútavé odpovede v slovenčine.",
+                temperature=0.7,
+            )
+        )
+        answer_text = response.text if response and response.text else "Ospravedlňujem sa, nepodarilo sa vygenerovať odpoveď."
+        
+        # Detect if any known place name is mentioned in the answer text
+        focus_nazov = None
+        for m in MIESTA_KOSICE:
+            if m["nazov"].lower() in answer_text.lower():
+                focus_nazov = m["nazov"]
+                break
+                
+        return jsonify({
+            "response": answer_text,
+            "focus_nazov": focus_nazov
+        })
+    except Exception as e:
+        return jsonify({
+            "response": f"Chyba pri komunikácii s AI sprievodcom: {str(e)}",
+            "focus_nazov": None
+        })
 
 if __name__ == '__main__':
     app.run(debug=True, host='0.0.0.0', port=5000)

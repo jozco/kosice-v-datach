@@ -60,7 +60,7 @@
                         <svg class="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
                         Miestne body v Košiciach podľa rokov a kategórií
                     </h2>
-                    <p class="text-sm text-slate-500">Posúvajte časovú os, prehrajte históriu animáciou a filtrujte podľa kategórií.</p>
+                    <p class="text-sm text-slate-500">Posúvajte časovú os, prehrajte históriu animáciou a pýtajte sa AI sprievodcu.</p>
                 </div>
                 <!-- Timeline Slider Control with Play/Pause -->
                 <div class="w-full md:w-80 bg-slate-50 p-4 rounded-xl border border-slate-200">
@@ -83,11 +83,11 @@
             <!-- Map and Sidebar Grid -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <!-- Map Container -->
-                <div class="lg:col-span-2 h-[520px] bg-slate-100 rounded-xl overflow-hidden shadow-inner border border-slate-200">
+                <div class="lg:col-span-2 h-[600px] bg-slate-100 rounded-xl overflow-hidden shadow-inner border border-slate-200">
                     <div id="map"></div>
                 </div>
-                <!-- Active Places List Card with Category Filters & Historical Context -->
-                <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 flex flex-col h-[520px]">
+                <!-- Active Places List Card with AI Guide, Filters & Historical Context -->
+                <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 flex flex-col h-[600px]">
                     <div class="flex items-center justify-between mb-2">
                         <h3 class="font-bold text-slate-800 text-sm uppercase tracking-wider">
                             <span>Miesta</span>
@@ -104,19 +104,34 @@
                         <p id="sidebar-historical-note" class="text-[11px] text-indigo-950 leading-snug">Načítavam historický kontext...</p>
                     </div>
 
-                    <!-- Category Filters -->
-                    <div class="mb-3 pb-3 border-b border-slate-200">
-                        <div class="text-[11px] font-bold text-slate-500 uppercase mb-1.5">Kategória</div>
-                        <div id="category-filters" class="flex flex-wrap gap-1.5">
-                            <button data-cat="all" class="cat-filter-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-indigo-600 text-white transition shadow-sm">Všetky</button>
-                            <button data-cat="Pamiatky" class="cat-filter-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-white text-amber-700 border border-amber-300 hover:bg-amber-50 transition">Pamiatky</button>
-                            <button data-cat="Priemysel" class="cat-filter-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-white text-orange-700 border border-orange-300 hover:bg-orange-50 transition">Priemysel</button>
-                            <button data-cat="Sídliská" class="cat-filter-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-white text-blue-700 border border-blue-300 hover:bg-blue-50 transition">Sídliská</button>
-                            <button data-cat="Šport a kultúra" class="cat-filter-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-white text-emerald-700 border border-emerald-300 hover:bg-emerald-50 transition">Šport a kultúra</button>
+                    <!-- AI Guide Section in Sidebar -->
+                    <div class="bg-indigo-900 text-white rounded-xl p-3 shadow-md mb-3 flex flex-col">
+                        <div class="flex items-center gap-1.5 mb-2">
+                            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                            <h4 class="font-bold text-xs uppercase tracking-wider text-indigo-100">AI Sprievodca Košicami</h4>
+                        </div>
+                        <div id="ai-chat-history" class="bg-indigo-950/80 p-2 rounded-lg text-xs text-indigo-200 h-28 overflow-y-auto mb-2 space-y-2 border border-indigo-800">
+                            <div class="text-indigo-300 italic">Spýtajte sa ma čokoľvek o Košiciach...</div>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <input id="ai-question-input" type="text" placeholder="Napíšte otázku..." class="flex-grow bg-indigo-950 text-white text-xs px-2.5 py-1.5 rounded-lg border border-indigo-700 focus:outline-none focus:border-emerald-400 placeholder-indigo-400">
+                            <button id="ai-send-btn" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-3 py-1.5 rounded-lg text-xs transition shadow-sm">Odoslať</button>
                         </div>
                     </div>
 
-                    <div id="places-list" class="overflow-y-auto space-y-3 pr-1 flex-grow">
+                    <!-- Category Filters -->
+                    <div class="mb-3 pb-2 border-b border-slate-200">
+                        <div class="text-[11px] font-bold text-slate-500 uppercase mb-1">Kategória</div>
+                        <div id="category-filters" class="flex flex-wrap gap-1">
+                            <button data-cat="all" class="cat-filter-btn px-2 py-1 text-[11px] font-semibold rounded-lg bg-indigo-600 text-white transition shadow-sm">Všetky</button>
+                            <button data-cat="Pamiatky" class="cat-filter-btn px-2 py-1 text-[11px] font-semibold rounded-lg bg-white text-amber-700 border border-amber-300 hover:bg-amber-50 transition">Pamiatky</button>
+                            <button data-cat="Priemysel" class="cat-filter-btn px-2 py-1 text-[11px] font-semibold rounded-lg bg-white text-orange-700 border border-orange-300 hover:bg-orange-50 transition">Priemysel</button>
+                            <button data-cat="Sídliská" class="cat-filter-btn px-2 py-1 text-[11px] font-semibold rounded-lg bg-white text-blue-700 border border-blue-300 hover:bg-blue-50 transition">Sídliská</button>
+                            <button data-cat="Šport a kultúra" class="cat-filter-btn px-2 py-1 text-[11px] font-semibold rounded-lg bg-white text-emerald-700 border border-emerald-300 hover:bg-emerald-50 transition">Šport a kultúra</button>
+                        </div>
+                    </div>
+
+                    <div id="places-list" class="overflow-y-auto space-y-2.5 pr-1 flex-grow">
                         <!-- Populated by JS -->
                     </div>
                 </div>
@@ -310,7 +325,7 @@
             // Timeline slider event
             const timelineSlider = document.getElementById('timeline-slider');
             timelineSlider.addEventListener('input', (e) => {
-                if (isPlaying) togglePlay(); // Pause if user drags slider manually
+                if (isPlaying) togglePlay();
                 updateMapAndList(parseInt(e.target.value));
             });
 
@@ -354,6 +369,66 @@
             }
 
             playPauseBtn.addEventListener('click', togglePlay);
+
+            // AI Guide Chat Logic
+            const aiQuestionInput = document.getElementById('ai-question-input');
+            const aiSendBtn = document.getElementById('ai-send-btn');
+            const aiChatHistory = document.getElementById('ai-chat-history');
+
+            function sendAiQuestion() {
+                const question = aiQuestionInput.value.trim();
+                if (!question) return;
+
+                const currentYear = parseInt(timelineSlider.value);
+
+                aiChatHistory.innerHTML += `<div class="text-right"><span class="inline-block bg-indigo-700 text-white px-2 py-1 rounded-lg">${escapeHtml(question)}</span></div>`;
+                aiQuestionInput.value = '';
+                aiChatHistory.scrollTop = aiChatHistory.scrollHeight;
+
+                const loadingId = 'ai-loading-' + Date.now();
+                aiChatHistory.innerHTML += `<div id="${loadingId}" class="text-indigo-400 italic">AI sprievodca premýšľa...</div>`;
+                aiChatHistory.scrollTop = aiChatHistory.scrollHeight;
+
+                fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question: question, rok: currentYear })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    const loadingEl = document.getElementById(loadingId);
+                    if (loadingEl) loadingEl.remove();
+
+                    aiChatHistory.innerHTML += `<div><strong class="text-emerald-300">Sprievodca:</strong> <span class="text-indigo-100">${escapeHtml(data.response)}</span></div>`;
+                    aiChatHistory.scrollTop = aiChatHistory.scrollHeight;
+
+                    if (data.focus_nazov) {
+                        const found = mestaData.find(m => m.nazov.toLowerCase() === data.focus_nazov.toLowerCase());
+                        if (found) {
+                            if (found.rok_vzniku > parseInt(timelineSlider.value)) {
+                                timelineSlider.value = found.rok_vzniku;
+                                updateMapAndList(found.rok_vzniku);
+                            }
+                            map.setView([found.lat, found.lon], 16, { animate: true });
+                        }
+                    }
+                })
+                .catch(err => {
+                    const loadingEl = document.getElementById(loadingId);
+                    if (loadingEl) loadingEl.remove();
+                    aiChatHistory.innerHTML += `<div class="text-red-400">Chyba pri komunikácii so serverom.</div>`;
+                    aiChatHistory.scrollTop = aiChatHistory.scrollHeight;
+                });
+            }
+
+            aiSendBtn.addEventListener('click', sendAiQuestion);
+            aiQuestionInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') sendAiQuestion();
+            });
+
+            function escapeHtml(str) {
+                return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+            }
 
             // Category filter buttons event
             const filterButtons = document.querySelectorAll('.cat-filter-btn');
@@ -407,7 +482,7 @@
                         .then(data => {
                             obyvatelstvoData = data;
                             renderChart();
-                            updateMapAndList(initialYear); // refresh population display
+                            updateMapAndList(initialYear);
                         })
                         .catch(err => console.error('Failed to load obyvatelstvo:', err));
                 } else {
