@@ -214,7 +214,8 @@ VYVOJ_OBYVATELSTVA = [
     {"rok": 2001, "obyvatelov": 236093},
     {"rok": 2011, "obyvatelov": 240443},
     {"rok": 2021, "obyvatelov": 229040},
-    {"rok": 2024, "obyvatelov": 228000}
+    {"rok": 2024, "obyvatelov": 228000},
+    {"rok": 2026, "obyvatelov": 228500}
 ]
 
 @app.route('/')
